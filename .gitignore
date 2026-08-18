@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────
+# WedPlan Pro - .gitignore
+# ─────────────────────────────────────────────────────────────
+
+# Dependencies
+node_modules/
+
+# Build output
+frontend/dist/
+dist/
+build/
+
+# Environment files (contain secrets - never commit real values)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Environment templates (committed by design)
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Database
+backend/prisma/*.db
+backend/prisma/*.db-journal
+*.sqlite
+*.sqlite3
+
+# Uploads (runtime content, keep the directory)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Misc
+coverage/
+.nyc_output/
+*.tsbuildinfo
+.eslintcache
