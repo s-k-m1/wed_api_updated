@@ -2523,7 +2523,9 @@ const modelConfigs = [
           "CASH",
           "BANK_TRANSFER",
           "CARD",
-          "CHEQUE"
+          "CHEQUE",
+          "ESEWA",
+          "KHALTI"
         ],
         "unique": false,
         "default": false
@@ -2552,17 +2554,26 @@ const modelConfigs = [
         "unique": false,
         "default": true
       },
-      {
-        "name": "notes",
-        "type": "String",
-        "optional": true,
-        "isEnum": false,
-        "enumValues": null,
-        "unique": false,
-        "default": false
-      },
-      {
-        "name": "paidById",
+       {
+         "name": "notes",
+         "type": "String",
+         "optional": true,
+         "isEnum": false,
+         "enumValues": null,
+         "unique": false,
+         "default": false
+       },
+       {
+         "name": "pidx",
+         "type": "String",
+         "optional": true,
+         "isEnum": false,
+         "enumValues": null,
+         "unique": true,
+         "default": false
+       },
+       {
+         "name": "paidById",
         "type": "String",
         "optional": true,
         "isEnum": false,

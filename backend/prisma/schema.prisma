@@ -214,11 +214,13 @@ model BookingRequest {
   plannerId String?
   planner   User?   @relation("BookingRequestPlanner", fields: [plannerId], references: [id], onDelete: SetNull)
 
-  vendorIds     String?
-  venueId       String?
-  paymentMethod String?
-  paymentNumber String?
-  depositAmount Decimal?            @db.Decimal(12, 2)
+  vendorIds      String?
+  venueId        String?
+  paymentMethod  String?
+  paymentNumber  String?
+  depositAmount  Decimal?            @db.Decimal(12, 2)
+  pidx           String?             @unique
+  paymentStatus  String              @default("PENDING")
 
   wedding Wedding? @relation("WeddingBookingRequest")
 
@@ -555,6 +557,7 @@ model Payment {
   paidDate      DateTime?
   paymentType   String        @default("TEST_GATEWAY")
   transactionId String?       @unique
+  pidx          String?       @unique
   notes         String?
 
   createdAt DateTime @default(now())

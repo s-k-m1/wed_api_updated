@@ -2,8 +2,9 @@ const { getModelConfig } = require('../../data/modelConfigs');
 const { makeCrudRoutes } = require('../common/routes.factory');
 const controller = require('./payment.controller');
 const validation = require('./payment.validation');
+const khaltiRoutes = require('./khalti.routes');
 
-module.exports = makeCrudRoutes(getModelConfig("Payment"), {
+const router = makeCrudRoutes(getModelConfig("Payment"), {
   controller,
   validators: validation,
   protectedRoutes: [
@@ -16,3 +17,7 @@ module.exports = makeCrudRoutes(getModelConfig("Payment"), {
     },
   ],
 });
+
+router.use(khaltiRoutes);
+
+module.exports = router;

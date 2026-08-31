@@ -617,9 +617,17 @@ function ServicePlanner({ wedding }) {
     if (deposit <= 0) { toast.error("Add some services before paying a deposit."); return; }
     setSavingPayment(true);
     try {
-      const res = await clientPortalService.payDeposit({ amount: deposit, paymentMethod });
-      const pay = res.data.data;
-      try { await paymentService.dummyPay(pay.id, "success"); } catch { /* ignore */ }
+      const res = await paymentService.khaltiPay({
+        weddingId: wedding?.id,
+        amount: deposit,
+        returnUrl: `${window.location.origin}/payments/success`,
+        notes: "Deposit payment",
+      });
+      const { paymentUrl } = res.data.data;
+      if (paymentUrl) {
+        window.location.href = paymentUrl;
+        return;
+      }
       setPaymentDone(true);
       toast.success("Deposit paid — thank you!");
     } catch (e) {

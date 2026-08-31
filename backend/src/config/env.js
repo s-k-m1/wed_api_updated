@@ -28,4 +28,9 @@ module.exports = {
     pass: process.env.SMTP_PASS,
     from: process.env.MAIL_FROM || 'Wedding Planner <no-reply@weddingplanner.local>',
   },
+  khalti: {
+    secretKey: process.env.KHALTI_SECRET_KEY || '',
+    verifyUrl: process.env.KHALTI_VERIFY_URL || 'https://dev.khalti.com/api/v2/epayment/lookup/',
+    initiateUrl: process.env.KHALTI_INITIATE_URL || 'https://dev.khalti.com/api/v2/epayment/initiate/',
+  },
 };

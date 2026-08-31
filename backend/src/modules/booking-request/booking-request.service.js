@@ -228,6 +228,7 @@ async function approveAndCreateWedding(request, actor, plannerId) {
   if (request.paymentMethod || request.depositAmount) {
     const deposit = Number(request.depositAmount || 0);
     if (deposit > 0) {
+      const paymentStatus = request.paymentStatus === 'PAID' ? 'PAID' : 'PENDING';
       await prisma.payment.create({
         data: {
           weddingId: wedding.id,
@@ -236,7 +237,7 @@ async function approveAndCreateWedding(request, actor, plannerId) {
             ? request.paymentMethod
             : request.paymentMethod || 'CASH',
           paidById: client.id,
-          paymentStatus: 'PAID',
+          paymentStatus,
           paymentType: 'BOOKING_DEPOSIT',
           transactionId: request.paymentNumber || null,
           notes: `Booking deposit for ${request.clientName}'s wedding`,
@@ -244,11 +245,11 @@ async function approveAndCreateWedding(request, actor, plannerId) {
       });
       await logAudit({
         actorId: actor?.id,
-        action: 'BOOKING_DEPOSIT_RECEIVED',
+        action: paymentStatus === 'PAID' ? 'BOOKING_DEPOSIT_RECEIVED' : 'BOOKING_DEPOSIT_PENDING',
         entity: 'Payment',
         entityId: wedding.id,
-        description: `Booking deposit of ${deposit} received from ${request.clientName}`,
-        newValue: { weddingId: wedding.id, amount: deposit, paymentMethod: request.paymentMethod },
+        description: `Booking deposit of ${deposit} ${paymentStatus === 'PAID' ? 'received' : 'recorded as pending'} from ${request.clientName}`,
+        newValue: { weddingId: wedding.id, amount: deposit, paymentMethod: request.paymentMethod, paymentStatus },
       });
     }
   }

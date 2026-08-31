@@ -35,6 +35,11 @@ export const expenseService = crud("/expenses");
 export const paymentService = {
   ...crud("/payments"),
   dummyPay: (id, outcome) => api.post(`/payments/${id}/dummy-pay`, { outcome }),
+  khaltiInitiate: (data) => api.post("/payments/khalti/initiate", data),
+  khaltiVerify: (pidx) => api.post("/payments/khalti/verify", { pidx }),
+  khaltiCallback: (pidx) => api.post("/payments/khalti/callback", { pidx }),
+  khaltiStatus: (pidx) => api.get("/payments/khalti/status", { params: { pidx } }),
+  khaltiPay: ({ weddingId, amount, returnUrl, notes }) => api.post("/payments/khalti/initiate", { weddingId, amount, returnUrl, notes }),
 };
 export const taskService = crud("/tasks");
 export const calendarEventService = crud("/calendar-events");
@@ -52,6 +57,9 @@ export const notificationService = {
 export const bookingRequestService = {
   ...crud("/booking-requests"),
   createPublic: (data) => api.post("/booking-requests/public", data),
+  khaltiInitiate: (data) => api.post("/booking-requests/booking-khalti/initiate", data),
+  khaltiVerify: (data) => api.post("/booking-requests/booking-khalti/verify", data),
+  khaltiStatus: (bookingRequestId) => api.get("/booking-requests/booking-khalti/status", { params: { bookingRequestId } }),
 };
 export const weddingVendorService = crud("/wedding-vendors");
 export const vendorReviewService = {

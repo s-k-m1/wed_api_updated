@@ -11,6 +11,14 @@ import { BOOK_CATEGORY_KEY, BOOK_VENUE_KEY, BOOK_SERVICES_KEY } from "../../util
 const MIN_GUESTS = 1;
 const MAX_GUESTS = 5000;
 
+// DEMO ONLY: Khalti's sandbox rejects large amounts, so for the presentation
+// the deposit minimum is lowered to a small fixed value. Set to false (and the
+// min back to 60%) to restore the real business rule.
+const DEMO_MODE = true;
+const DEMO_MIN_DEPOSIT = 100;
+const minDepositFor = (budget) =>
+  DEMO_MODE ? Math.min(DEMO_MIN_DEPOSIT, Math.round(budget || 0)) : Math.round((budget || 0) * 0.6);
+
 const stepMeta = [
   { label: "Contact" },
   { label: "Venue & Services" },
@@ -29,9 +37,6 @@ const initialForm = {
   message: "",
   budget: "",
   paymentMethod: "",
-  paymentNumber: "",
-  paymentUsername: "",
-  paymentPassword: "",
   depositAmount: "",
 };
 
@@ -47,23 +52,6 @@ const venueRate = (v) => {
   if (!isNaN(num)) return num;
   const m = String(raw).match(/^(\d[\d,]*)\s*-/);
   return m ? Number(m[1].replace(/,/g, "")) : 0;
-};
-
-const txnMeta = (method) => {
-  switch (method) {
-    case "ESEWA": return { label: "eSewa Transaction ID", placeholder: "e.g. eSewa Txn 8F2K1" };
-    case "KHALTI": return { label: "Khalti Transaction ID", placeholder: "e.g. Khalti Txn 5J2M4" };
-    case "BANK_TRANSFER": return { label: "Bank Reference / UTR", placeholder: "e.g. Bank ref UTR 9X2K" };
-    case "CHEQUE": return { label: "Cheque Number", placeholder: "e.g. Cheque 0045712" };
-    case "CARD": return { label: "Card Reference", placeholder: "e.g. Card ref 4X2K" };
-    default: return { label: "Transaction / Reference ID", placeholder: "e.g. eSewa Txn 8F2K1" };
-  }
-};
-
-const walletMeta = (method) => {
-  if (method === "ESEWA") return { title: "eSewa", userPh: "eSewa username or email", passPh: "eSewa password" };
-  if (method === "KHALTI") return { title: "Khalti", userPh: "Khalti username or mobile", passPh: "Khalti password" };
-  return null;
 };
 
 export function LandingBookingModal() {
@@ -152,8 +140,7 @@ export function LandingBookingModal() {
   useEffect(() => {
     if (depositTouched) return;
     const b = Number(form.budget || 0);
-    if (b > 0) setForm((f) => ({ ...f, depositAmount: String(Math.round(b * 0.6)) }));
-  }, [form.budget, depositTouched]);
+    if (b > 0) setForm((f) => ({ ...f, depositAmount: String(DEMO_MODE ? Math.min(DEMO_MIN_DEPOSIT, Math.round(b * 0.6)) : Math.round(b * 0.6)) }));  }, [form.budget, depositTouched]);
 
   const set = (key) => (e) => {
     setForm({ ...form, [key]: e.target.value });
@@ -215,22 +202,16 @@ export function LandingBookingModal() {
     const budgetNum = Number(form.budget || 0);
     if (!form.budget || String(form.budget).trim() === "" || form.budget === "0") er.budget = "Choose a venue or services to build your estimate, or enter one manually";
     else if (budgetNum < 0) er.budget = "Budget must be a positive number";
-    const minDeposit = Math.round(budgetNum * 0.6);
+    const minDeposit = minDepositFor(budgetNum);
     const depositNum = Number(form.depositAmount);
     if (!form.depositAmount || String(form.depositAmount).trim() === "" || !(depositNum > 0)) {
-      er.depositAmount = `A deposit of at least 60% of your budget (${fmtNpr(minDeposit)}) is required`;
+      er.depositAmount = `A deposit of at least ${fmtNpr(minDeposit)} is required`;
     } else if (depositNum < minDeposit) {
-      er.depositAmount = `Deposit must be at least 60% of your budget (${fmtNpr(minDeposit)})`;
+      er.depositAmount = `Deposit must be at least ${fmtNpr(minDeposit)}`;
     } else if (depositNum > budgetNum) {
       er.depositAmount = "Deposit cannot exceed your estimated budget";
     }
     if (!form.paymentMethod) er.paymentMethod = "Select a payment method for your deposit";
-    if (form.paymentMethod !== "CASH" && !form.paymentNumber.trim()) er.paymentNumber = "Enter the payment transaction ID or reference";
-    if (form.paymentMethod === "ESEWA" || form.paymentMethod === "KHALTI") {
-      const wTitle = form.paymentMethod === "ESEWA" ? "eSewa" : "Khalti";
-      if (!form.paymentUsername.trim()) er.paymentUsername = `Enter your ${wTitle} username`;
-      if (!form.paymentPassword.trim()) er.paymentPassword = `Enter your ${wTitle} password`;
-    }
     setErrors(er);
     return Object.keys(er).length === 0;
   };
@@ -258,21 +239,15 @@ export function LandingBookingModal() {
       else if (budgetNum < 0) er.budget = "Budget must be a positive number";
     } else if (s === 3) {
       const budgetNum = Number(form.budget || 0);
-      const minDeposit = Math.round(budgetNum * 0.6);
+      const minDeposit = minDepositFor(budgetNum);
       const depositNum = Number(form.depositAmount);
       if (!form.paymentMethod) er.paymentMethod = "Select a payment method for your deposit";
       if (!form.depositAmount || String(form.depositAmount).trim() === "" || !(depositNum > 0)) {
-        er.depositAmount = `A deposit of at least 60% of your budget (${fmtNpr(minDeposit)}) is required`;
+        er.depositAmount = `A deposit of at least ${fmtNpr(minDeposit)} is required`;
       } else if (depositNum < minDeposit) {
-        er.depositAmount = `Deposit must be at least 60% of your budget (${fmtNpr(minDeposit)})`;
+        er.depositAmount = `Deposit must be at least ${fmtNpr(minDeposit)}`;
       } else if (depositNum > budgetNum) {
         er.depositAmount = "Deposit cannot exceed your estimated budget";
-      }
-      if (form.paymentMethod !== "CASH" && !form.paymentNumber.trim()) er.paymentNumber = "Enter the payment transaction ID or reference";
-      if (form.paymentMethod === "ESEWA" || form.paymentMethod === "KHALTI") {
-        const wTitle = form.paymentMethod === "ESEWA" ? "eSewa" : "Khalti";
-        if (!form.paymentUsername.trim()) er.paymentUsername = `Enter your ${wTitle} username`;
-        if (!form.paymentPassword.trim()) er.paymentPassword = `Enter your ${wTitle} password`;
       }
     }
     return er;
@@ -285,7 +260,48 @@ export function LandingBookingModal() {
       toast.error("Please fix the highlighted fields");
       return;
     }
+    if (step === 3 && form.paymentMethod === "KHALTI") {
+      payWithKhalti();
+      return;
+    }
     setStep(s => s + 1);
+  };
+
+  const buildBookingPayload = () => ({
+    clientName: form.fullName.trim(),
+    email: form.email.trim(),
+    phone: form.phone.trim(),
+    weddingDate: form.weddingDate,
+    expectedGuest: Number(form.expectedGuest),
+    budget: Number(form.budget),
+    preferredLocation: form.preferredLocation.trim(),
+    venueId: selectedVenueId || undefined,
+    vendorIds: [...selectedVendorIds].join(","),
+    message: form.message.trim() || (category ? `I'd like to book ${category} services.` : undefined),
+    paymentMethod: form.paymentMethod || undefined,
+    depositAmount: form.depositAmount ? Number(form.depositAmount) : undefined,
+  });
+
+  const payWithKhalti = async () => {
+    if (!validate()) {
+      toast.error("Please fix the highlighted fields");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await bookingRequestService.khaltiInitiate(buildBookingPayload());
+      const paymentUrl = res.data?.data?.paymentUrl;
+      if (!paymentUrl) throw new Error("No payment URL returned");
+      window.location.href = paymentUrl;
+    } catch (err) {
+      const details = err.response?.data?.details;
+      if (Array.isArray(details) && details.length) {
+        toast.error(details[0].msg || "Please check the highlighted fields");
+      } else {
+        toast.error(err.response?.data?.message || "Failed to initiate Khalti payment");
+      }
+      setSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -296,21 +312,7 @@ export function LandingBookingModal() {
     }
     setSubmitting(true);
     try {
-      const res = await bookingRequestService.createPublic({
-        clientName: form.fullName.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        weddingDate: form.weddingDate,
-        expectedGuest: Number(form.expectedGuest),
-        budget: Number(form.budget),
-        preferredLocation: form.preferredLocation.trim(),
-        venueId: selectedVenueId || undefined,
-        vendorIds: [...selectedVendorIds].join(","),
-        message: form.message.trim() || (category ? `I'd like to book ${category} services.` : undefined),
-        paymentMethod: form.paymentMethod || undefined,
-        paymentNumber: form.paymentNumber.trim() || undefined,
-        depositAmount: form.depositAmount ? Number(form.depositAmount) : undefined,
-      });
+      const res = await bookingRequestService.createPublic(buildBookingPayload());
       clearCategory();
       setSubmitted(res.data.data);
       toast.success("Booking request submitted successfully!");
@@ -619,13 +621,13 @@ export function LandingBookingModal() {
                 <div className="space-y-6">
               <div className="pt-6 border-t border-border">
                 <h4 className="flex items-center gap-2 font-semibold text-foreground"><Wallet size={16} className="text-primary" /> Payment Option</h4>
-                <p className="text-xs text-muted-foreground mb-4">A deposit of at least <span className="font-semibold text-foreground">60% of your estimated budget</span> is compulsory to confirm your booking — it is auto-loaded below and recorded against your wedding once approved.</p>
-                <div className="grid sm:grid-cols-3 gap-4">
+                <p className="text-xs text-muted-foreground mb-4">A deposit of at least <span className="font-semibold text-foreground">60% of your estimated budget</span> is compulsory to confirm your booking — it is auto-loaded below and confirmed once your Khalti payment is verified.</p>
+                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium text-foreground block mb-1.5">Payment Method <span className="text-primary">*</span></label>
                     <select className={inputCls(errors.paymentMethod)} value={form.paymentMethod} onChange={set("paymentMethod")}>
                       <option value="">Select...</option>
-                      {["CASH", "BANK_TRANSFER", "CARD", "CHEQUE", "ESEWA", "KHALTI"].map((m) => (
+                      {["KHALTI"].map((m) => (
                         <option key={m} value={m}>{m.replace(/_/g, " ")}</option>
                       ))}
                     </select>
@@ -651,31 +653,15 @@ export function LandingBookingModal() {
                     )}
                     <FieldError k="depositAmount" />
                   </div>
-                  {form.paymentMethod !== "CASH" && (
-                    <div>
-                      <label className="text-sm font-medium text-foreground block mb-1.5">{txnMeta(form.paymentMethod).label} <span className="text-primary">*</span></label>
-                      <input className={inputCls(errors.paymentNumber)} placeholder={txnMeta(form.paymentMethod).placeholder} value={form.paymentNumber} onChange={set("paymentNumber")} />
-<FieldError k="paymentNumber" />
+                </div>
+                {form.paymentMethod === "KHALTI" && (
+                  <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <ShieldCheck size={13} className="text-primary shrink-0" />
+                      Click <span className="font-semibold text-primary">Next: Review</span> to be redirected to the official Khalti page to complete your deposit securely. Your booking request is submitted only after your payment is verified.
+                    </p>
                   </div>
                 )}
-                {(() => { const wallet = walletMeta(form.paymentMethod); return wallet ? (
-                    <div className="sm:col-span-3 rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pay via {wallet.title} — enter your {wallet.title} credentials</p>
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-sm font-medium text-foreground block mb-1.5">{wallet.title} Username <span className="text-primary">*</span></label>
-                          <input className={inputCls(errors.paymentUsername)} type="text" autoComplete="off" placeholder={wallet.userPh} value={form.paymentUsername} onChange={set("paymentUsername")} />
-                          <FieldError k="paymentUsername" />
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium text-foreground block mb-1.5">{wallet.title} Password <span className="text-primary">*</span></label>
-                          <input className={inputCls(errors.paymentPassword)} type="password" autoComplete="off" placeholder={wallet.passPh} value={form.paymentPassword} onChange={set("paymentPassword")} />
-                          <FieldError k="paymentPassword" />
-                        </div>
-                      </div>
-                    </div>
-                  ) : null; })()}
-                </div>
               </div>
                 </div>
               )}
@@ -708,11 +694,12 @@ export function LandingBookingModal() {
               {step === 4 && (
                 <div className="pt-2">
                   <button
-                    type="submit"
+                    type="button"
                     disabled={submitting}
+                    onClick={() => form.paymentMethod === "KHALTI" ? payWithKhalti() : handleSubmit({ preventDefault: () => {} })}
                     className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-6 py-3 text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-60"
                   >
-                    {submitting ? <><Loader2 size={16} className="animate-spin" /> Submitting...</> : <><CalendarHeart size={16} /> Submit Booking Request</>}
+                    {submitting ? <><Loader2 size={16} className="animate-spin" /> Processing...</> : <><CalendarHeart size={16} /> {form.paymentMethod === "KHALTI" ? "Pay via Khalti" : "Submit Booking Request"}</>}
                   </button>
                   <p className="text-xs text-muted-foreground mt-3 text-center flex items-center justify-center gap-1.5">
                     <ShieldCheck size={13} className="text-primary shrink-0" /> Your details are kept private. By submitting, you agree to be contacted by our planning team.

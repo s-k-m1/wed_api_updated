@@ -30,6 +30,7 @@ const NoticesPage = lazy(() => import("../pages/NoticesPage"));
 const ClientPortalPage = lazy(() => import("../pages/ClientPortalPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 const SettingsPage = lazy(() => import("../pages/SettingsPage"));
+const PaymentSuccessPage = lazy(() => import("../pages/PaymentSuccessPage"));
 
 function PageLoader() {
   return (
@@ -75,6 +76,9 @@ export default function AppRouter() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
+
+        <Route path="/payments/success" element={<PaymentSuccessPage />} />
+        <Route path="/payments/failed" element={<PaymentSuccessPage />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { Plus, Wallet, TrendingUp, CreditCard, CheckCircle, AlertCircle, XCircle, Banknote, RefreshCw } from "lucide-react";
+import { useNavigate } from "react-router";
+import { Plus, Wallet, TrendingUp, CreditCard, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Tooltip, CartesianGrid, XAxis, YAxis, BarChart, Bar } from "recharts";
 import { toast } from "sonner";
 import { Modal } from "../components/common/Modal";
@@ -39,7 +40,7 @@ const mapPayment = (p) => ({
   vendorId: p.vendorId || null,
   vendorName: p.vendorName || "",
   amount: Number(p.amount) || 0,
-  method: p.paymentMethod || "CARD",
+  method: p.paymentMethod || "KHALTI",
   status: (p.paymentStatus || "PENDING").toUpperCase(),
   date: p.paymentDate || "",
   paidDate: p.paidDate || "",
@@ -50,6 +51,7 @@ const mapPayment = (p) => ({
 
 export default function BudgetPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [weddings, setWeddings] = useState([]);
   const [weddingId, setWeddingId] = useState("");
   const [expenses, setExpenses] = useState([]);
@@ -70,8 +72,7 @@ export default function BudgetPage() {
   const [form, setForm] = useState({ category: "Venue", description: "", amount: "", date: "", paid: false });
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [payForm, setPayForm] = useState({ amount: "", method: "CARD", notes: "", date: "" });
-  const [gatewayItem, setGatewayItem] = useState(null);
+  const [payForm, setPayForm] = useState({ amount: "", method: "KHALTI", notes: "", date: "" });
   const [processing, setProcessing] = useState(false);
 
   const canCreate = user?.role === "ADMIN" || user?.role === "PLANNER";
@@ -247,43 +248,51 @@ export default function BudgetPage() {
     }
   };
 
-  const openAddPayment = () => { setPayForm({ amount: "", method: "CARD", notes: "", date: "" }); setShowPaymentModal(true); };
+  const openAddPayment = () => { setPayForm({ amount: "", method: "KHALTI", notes: "", date: "" }); setShowPaymentModal(true); };
 
   const createPayment = async () => {
     if (!payForm.amount || Number(payForm.amount) <= 0) { toast.error("Enter a valid amount"); return; }
     if (!weddingId) { toast.error("No wedding selected"); return; }
     setProcessing(true);
     try {
-      await paymentService.create({
+      const res = await paymentService.khaltiPay({
         weddingId,
         amount: Number(payForm.amount),
-        paymentMethod: payForm.method,
-        paymentDate: payForm.date || undefined,
+        returnUrl: `${window.location.origin}/payments/success`,
         notes: payForm.notes || undefined,
       });
-      toast.success("Payment created — complete it via the gateway");
-      setShowPaymentModal(false);
+      const { paymentUrl, pidx } = res.data.data;
+      if (paymentUrl) {
+        window.location.href = paymentUrl;
+        return;
+      }
+      toast.success("Payment initiated. Redirecting to Khalti...");
       setCashboxTick(t => t + 1);
       changePayPage(payPage);
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to create payment");
+      toast.error(err?.response?.data?.message || "Failed to initiate Khalti payment");
     } finally {
       setProcessing(false);
     }
   };
 
-  const processOutcome = async (outcome) => {
+  const payWithKhalti = async (payment) => {
     setProcessing(true);
     try {
-      await paymentService.dummyPay(gatewayItem.id, outcome);
-      if (outcome === "SUCCESS") toast.success("Payment successful — transaction recorded");
-      else if (outcome === "FAILED") toast.error("Payment failed");
-      else toast.info("Payment cancelled");
-      setGatewayItem(null);
-      setCashboxTick(t => t + 1);
-      changePayPage(payPage);
+      const res = await paymentService.khaltiPay({
+        weddingId: payment.weddingId,
+        amount: payment.amount,
+        returnUrl: `${window.location.origin}/payments/success`,
+        notes: payment.notes,
+      });
+      const { paymentUrl } = res.data.data;
+      if (paymentUrl) {
+        window.location.href = paymentUrl;
+        return;
+      }
+      toast.success("Redirecting to Khalti...");
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Gateway error");
+      toast.error(err?.response?.data?.message || "Failed to initiate Khalti payment");
     } finally {
       setProcessing(false);
     }
@@ -450,8 +459,8 @@ export default function BudgetPage() {
                         </td>
                         <td className="px-4 py-3">
                           {p.status !== "PAID" ? (
-                            <Btn variant="primary" size="sm" onClick={() => setGatewayItem(p)}>
-                              <Banknote size={12} /> {p.status === "PENDING" ? "Pay Now" : p.status === "FAILED" ? "Retry" : "Re-process"}
+                            <Btn variant="primary" size="sm" onClick={() => payWithKhalti(p)} disabled={processing}>
+                              <ExternalLink size={12} /> {p.status === "PENDING" ? "Pay Now" : p.status === "FAILED" ? "Retry" : "Re-process"}
                             </Btn>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-xs text-emerald-600"><CheckCircle size={12} /> Completed</span>
@@ -464,12 +473,10 @@ export default function BudgetPage() {
                 {payments.length === 0 && <div className="text-center py-12 text-muted-foreground">No payments yet</div>}
               </div>
               <Pagination page={payPage} totalPages={payTotalPages} total={payTotal} limit={PAGE_SIZE} onChange={changePayPage} />
-            </div>
-          </div>
-        );
-      default:
-        return null;
-    }
+      </div>
+    </div>
+  );
+}
   };
 
   return (
@@ -531,7 +538,7 @@ export default function BudgetPage() {
             <div className="grid grid-cols-2 gap-3">
               <FormField label="Amount (NPR) *"><Input type="number" placeholder="100000" value={payForm.amount} onChange={e => setPayForm({ ...payForm, amount: e.target.value })} /></FormField>
               <FormField label="Method"><Select value={payForm.method} onChange={e => setPayForm({ ...payForm, method: e.target.value })}>
-              <option value="CASH">Cash</option><option value="BANK_TRANSFER">Bank Transfer</option><option value="CARD">Card</option><option value="CHEQUE">Cheque</option><option value="ESEWA">eSewa</option><option value="KHALTI">Khalti</option>
+              <option value="KHALTI">Khalti</option>
             </Select></FormField>
             </div>
             <FormField label="Payment Date"><Input type="date" value={payForm.date} onChange={e => setPayForm({ ...payForm, date: e.target.value })} /></FormField>
@@ -571,53 +578,9 @@ export default function BudgetPage() {
               <Btn variant="primary" onClick={createPayment} disabled={processing}>{processing ? "Creating..." : "Create Payment"}</Btn>
             </div>
           </div>
-        </Modal>
+      </Modal>
       )}
 
-      {gatewayItem && (
-        <Modal title="Payment Gateway (Simulated)" onClose={() => setGatewayItem(null)}>
-          <div className="space-y-4">
-            <div className="rounded-xl bg-muted/40 p-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Amount due</p>
-                <p className="text-2xl font-bold text-foreground">{fmt(gatewayItem.amount)}</p>
-              </div>
-              <CreditCard size={32} className="text-muted-foreground" />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              This is the <span className="font-semibold text-foreground">dummy payment gateway</span>. In production this step would
-              redirect to a real provider (e.g. eSewa, Khalti, Stripe). Choose the outcome to simulate the provider response.
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              <button
-                onClick={() => processOutcome("SUCCESS")}
-                disabled={processing}
-                className="flex flex-col items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 py-4 hover:bg-emerald-100 transition-colors disabled:opacity-50"
-              >
-                <CheckCircle size={22} />
-                <span className="text-sm font-semibold">Success</span>
-              </button>
-              <button
-                onClick={() => processOutcome("FAILED")}
-                disabled={processing}
-                className="flex flex-col items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 text-destructive py-4 hover:bg-destructive/10 transition-colors disabled:opacity-50"
-              >
-                <XCircle size={22} />
-                <span className="text-sm font-semibold">Failed</span>
-              </button>
-              <button
-                onClick={() => processOutcome("CANCELLED")}
-                disabled={processing}
-                className="flex flex-col items-center gap-2 rounded-xl border border-border bg-muted/40 text-muted-foreground py-4 hover:bg-muted transition-colors disabled:opacity-50"
-              >
-                <RefreshCw size={22} />
-                <span className="text-sm font-semibold">Cancel</span>
-              </button>
-            </div>
-            {processing && <p className="text-xs text-muted-foreground text-center">Contacting gateway...</p>}
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }
