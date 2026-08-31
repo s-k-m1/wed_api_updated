@@ -3147,6 +3147,15 @@ const modelConfigs = [
         "default": false
       },
       {
+        "name": "noticeId",
+        "type": "String",
+        "optional": true,
+        "isEnum": false,
+        "enumValues": null,
+        "unique": false,
+        "default": false
+      },
+      {
         "name": "type",
         "type": "NotificationType",
         "optional": false,

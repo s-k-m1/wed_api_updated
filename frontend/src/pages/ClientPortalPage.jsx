@@ -11,6 +11,7 @@ import { Progress } from "../components/ui/progress";
 import { toast } from "sonner";
 import { Users, CalendarDays, Wallet, Check, ListChecks, Bell, UserCheck, Building2, Heart, TrendingUp, UserPlus, Megaphone, Plus, CalendarHeart, MapPin, Phone, Clock, History } from "lucide-react";
 import { BOOK_CATEGORY_KEY } from "../utils/constants";
+import NoticeDetailModal from "../components/notice/NoticeDetailModal";
 
 const statusBadge = {
   PLANNING: "bg-blue-100 text-blue-700",
@@ -93,6 +94,12 @@ function ClientView({ data, onRefresh }) {
   const [showPlannerModal, setShowPlannerModal] = useState(false);
   const [planners, setPlanners] = useState([]);
   const [plannerBusy, setPlannerBusy] = useState(false);
+  const [recentNotices, setRecentNotices] = useState([]);
+  const [detailNotice, setDetailNotice] = useState(null);
+
+  useEffect(() => {
+    noticeService.list({ limit: 5 }).then(r => setRecentNotices(r.data.data || [])).catch(() => {});
+  }, []);
 
   const openPlannerPicker = async () => {
     try {
@@ -434,6 +441,36 @@ function ClientView({ data, onRefresh }) {
           )}
         </Modal>
       )}
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Recent Notices</CardTitle>
+          <Button size="sm" variant="outline" onClick={() => navigate("/notices")}>View All →</Button>
+        </CardHeader>
+        <CardContent>
+          {recentNotices.length ? (
+            <div className="space-y-2">
+              {recentNotices.map(n => (
+                <div
+                  key={n.id}
+                  className="flex items-center justify-between p-3 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted transition-colors"
+                  onClick={() => setDetailNotice(n)}
+                >
+                  <div>
+                    <p className="text-sm font-medium">{n.title}</p>
+                    <p className="text-xs text-muted-foreground">{(n.clientMessage || n.content || "").slice(0, 80)}{(n.clientMessage || n.content || "").length > 80 ? "..." : ""}</p>
+                  </div>
+                  <Badge variant="outline" className={(n.priority === "HIGH" ? "bg-red-100 text-red-700 border-red-200" : n.priority === "LOW" ? "bg-green-100 text-green-700 border-green-200" : "border-yellow-200 text-yellow-600")}>
+                    {n.priority}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-sm text-muted-foreground py-4 text-center">No notices yet</p>}
+        </CardContent>
+      </Card>
+
+      <NoticeDetailModal notice={detailNotice} open={!!detailNotice} onOpenChange={(v) => { if (!v) setDetailNotice(null); }} />
     </div>
   );
 }

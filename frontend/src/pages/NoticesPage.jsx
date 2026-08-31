@@ -11,6 +11,7 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { toast } from "sonner";
 import { Plus, Megaphone, Trash2, Edit2, Users, UserCog } from "lucide-react";
+import NoticeDetailModal from "../components/notice/NoticeDetailModal";
 
 const priorityColor = {
   HIGH: "bg-red-100 text-red-700 border-red-200",
@@ -42,6 +43,7 @@ export default function NoticesPage() {
     targetType: "ALL",
     priority: "MEDIUM",
   });
+  const [detailNotice, setDetailNotice] = useState(null);
 
   const fetchNotices = async (p = page) => {
     try {
@@ -186,7 +188,7 @@ export default function NoticesPage() {
                 ? notice.clientMessage
                 : notice.content;
             return (
-              <Card key={notice.id}>
+              <Card key={notice.id} className="cursor-pointer hover:shadow-sm transition-shadow" onClick={() => setDetailNotice(notice)}>
                 <CardHeader className="pb-2 flex flex-row items-start justify-between">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Megaphone size={18} className="text-primary" />
@@ -195,7 +197,7 @@ export default function NoticesPage() {
                     <Badge variant="secondary" className="text-xs">{targetLabel[notice.targetType] || "Everyone"}</Badge>
                   </div>
                   {canWrite && (
-                    <div className="flex gap-1">
+                    <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                       <Button variant="ghost" size="icon" onClick={() => openEdit(notice)}><Edit2 size={14} /></Button>
                       <Button variant="ghost" size="icon" onClick={() => handleDelete(notice.id)}><Trash2 size={14} className="text-destructive" /></Button>
                     </div>
@@ -219,6 +221,7 @@ export default function NoticesPage() {
         </div>
       )}
       <Pagination page={page} totalPages={totalPages} total={total} limit={10} onChange={(p) => { setPage(p); fetchNotices(p); }} />
+      <NoticeDetailModal notice={detailNotice} open={!!detailNotice} onOpenChange={(v) => { if (!v) setDetailNotice(null); }} />
     </div>
   );
 }

@@ -9,7 +9,8 @@ import { SearchBar } from "../components/common/SearchBar";
 import { Select } from "../components/common/Select";
 import { Btn } from "../components/common/Btn";
 import { formatDateTime } from "../utils/format";
-import { notificationService } from "../services/dataService";
+import { notificationService, noticeService } from "../services/dataService";
+import NoticeDetailModal from "../components/notice/NoticeDetailModal";
 
 const typeConfig = {
   wedding: { icon: Heart, color: "bg-primary", bg: "bg-primary/10" },
@@ -36,6 +37,17 @@ export default function NotificationsPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [detailNotice, setDetailNotice] = useState(null);
+
+  const openNoticeFromNotification = async (n) => {
+    if (!n.noticeId) return;
+    try {
+      const res = await noticeService.getById(n.noticeId);
+      setDetailNotice(res.data.data);
+    } catch {
+      toast.error("Could not load notice detail");
+    }
+  };
 
   const fetchData = async (p) => {
     try {
@@ -113,7 +125,8 @@ export default function NotificationsPage() {
           return (
             <div
               key={n.id}
-              className={`bg-card rounded-2xl border p-4 flex items-start gap-4 transition-all hover:shadow-sm ${n.read ? "border-border" : "border-primary/30 bg-primary/[0.02]"}`}
+              className={`bg-card rounded-2xl border p-4 flex items-start gap-4 transition-all hover:shadow-sm ${n.read ? "border-border" : "border-primary/30 bg-primary/[0.02]"} ${n.noticeId ? "cursor-pointer" : ""}`}
+              onClick={n.noticeId ? () => openNoticeFromNotification(n) : undefined}
             >
               <div className={`size-10 rounded-xl ${config.bg} flex items-center justify-center flex-shrink-0`}>
                 <Icon size={18} className={config.color.replace("bg-", "text-")} />
@@ -149,6 +162,7 @@ export default function NotificationsPage() {
         )}
       </div>
       <Pagination page={page} totalPages={totalPages} total={total} limit={10} onChange={changePage} className="mt-4 bg-card rounded-2xl border border-border" />
+      <NoticeDetailModal notice={detailNotice} open={!!detailNotice} onOpenChange={(v) => { if (!v) setDetailNotice(null); }} />
     </div>
   );
 }

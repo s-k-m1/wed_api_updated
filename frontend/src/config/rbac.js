@@ -37,7 +37,7 @@ export const NAV_CONFIG = [
   { id: "calendar", label: "Calendar", roles: ["ADMIN", "PLANNER"] },
   { id: "reports", label: "Reports", roles: ["ADMIN", "PLANNER"] },
   { id: "notifications", label: "Notifications", roles: ["ADMIN", "PLANNER", "CLIENT"] },
-  { id: "notices", label: "Notices", roles: ["ADMIN", "PLANNER"] },
+  { id: "notices", label: "Notices", roles: ["ADMIN", "PLANNER", "CLIENT"] },
   { id: "portal", label: "Portal", roles: ["ADMIN", "PLANNER", "CLIENT"] },
 ];
 

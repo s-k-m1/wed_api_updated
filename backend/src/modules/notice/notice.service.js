@@ -19,6 +19,7 @@ async function sendNotifications(notice, user) {
       targets.push({
         recipientId: c.id,
         senderId: user.id,
+        noticeId: notice.id,
         type: 'SYSTEM',
         title: notice.title,
         message: msg,
@@ -35,6 +36,7 @@ async function sendNotifications(notice, user) {
         targets.push({
           recipientId: p.id,
           senderId: user.id,
+          noticeId: notice.id,
           type: 'SYSTEM',
           title: notice.title,
           message: msg,
